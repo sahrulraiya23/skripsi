@@ -130,6 +130,6 @@ db.sqlite3
 # ================================
 umkm_kendari.db
 test_gemini.py
-static/uploads/*
+
 !static/uploads/.gitkeep
 *.keras
