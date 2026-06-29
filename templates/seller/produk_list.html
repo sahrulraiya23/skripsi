@@ -1,0 +1,115 @@
+{% extends "base_admin.html" %}
+{% block title %}Semua Produk Saya{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-boxes text-primary"></i> Semua Produk Saya</h1>
+    <div>
+        <a href="{{ url_for('seller.tambah_produk') }}" class="btn btn-primary btn-sm shadow-sm">
+            <i class="fas fa-plus fa-sm"></i> Tambah Produk Baru
+        </a>
+    </div>
+</div>
+
+<div class="mb-3">
+    <a href="{{ url_for('seller.dashboard') }}" class="btn btn-secondary btn-sm">
+        <i class="fas fa-arrow-left"></i> Kembali ke Dashboard
+    </a>
+</div>
+
+{% if produk_list %}
+<div class="row">
+    {% for produk in produk_list %}
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card shadow h-100">
+            <!-- Product Image with overlay hover -->
+            <div style="position: relative; height: 180px; overflow: hidden; background: #eaecf4;" class="card-img-top">
+                <img src="{{ url_for('static', filename='uploads/' + produk.gambar) }}"
+                     alt="{{ produk.nama }}"
+                     style="width: 100%; height: 100%; object-fit: cover;"
+                     class="product-image">
+                
+                <div style="position: absolute; top: 10px; right: 10px;">
+                    <span class="badge badge-info shadow px-2 py-1">{{ produk.kategori_nama or 'Umum' }}</span>
+                </div>
+            </div>
+
+            <!-- Card Body -->
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div>
+                    <h6 class="font-weight-bold text-gray-800 mb-1 text-truncate" title="{{ produk.nama }}">{{ produk.nama }}</h6>
+                    <div class="h6 font-weight-bold text-primary mb-2">Rp {{ "{:,.0f}".format(produk.harga).replace(',', '.') }}</div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between border-top pt-2 mt-2">
+                    <div class="text-warning small">
+                        {% for i in range(5) %}
+                            {% if i < produk.avg_rating|round|int %}★{% else %}☆{% endif %}
+                        {% endfor %}
+                        <small class="text-muted font-weight-bold ml-1">({{ produk.total_rating }})</small>
+                    </div>
+
+                    {% if produk.stok == 0 %}
+                    <span class="badge badge-danger">Habis</span>
+                    {% elif produk.stok <= 5 %}
+                    <span class="badge badge-warning">Stok: {{ produk.stok }}</span>
+                    {% else %}
+                    <span class="badge badge-success">Stok: {{ produk.stok }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Card Footer Aksi -->
+            <div class="card-footer bg-light d-flex align-items-center justify-content-between py-2">
+                <span class="small font-weight-bold {% if produk.tersedia %}text-success{% else %}text-secondary{% endif %}">
+                    {% if produk.tersedia %}Aktif{% else %}Draft{% endif %}
+                </span>
+                <div class="d-flex">
+                    <a href="{{ url_for('seller.edit_produk', produk_id=produk.id) }}" class="btn btn-primary btn-circle btn-sm mr-1" title="Edit Produk">
+                        <i class="fas fa-pencil-alt"></i>
+                    </a>
+                    <form method="POST" action="{{ url_for('seller.hapus_produk', produk_id=produk.id) }}" class="swal-delete-form d-inline" data-name="{{ produk.nama }}">
+                        <button type="button" class="btn btn-danger btn-circle btn-sm" onclick="swalDelete(this)" title="Hapus Produk">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5 text-muted card shadow my-4">
+    <div class="card-body">
+        <i class="fas fa-box-open fa-3x mb-3 text-gray-400"></i>
+        <p class="mb-3">Belum ada produk yang ditambahkan</p>
+        <a href="{{ url_for('seller.tambah_produk') }}" class="btn btn-primary btn-sm">
+            <i class="fas fa-plus mr-1"></i> Tambah Produk Pertama
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function swalDelete(btn) {
+    const form = btn.closest('form');
+    const name = form.dataset.name;
+    Swal.fire({
+        title: 'Hapus produk ' + name + '?',
+        text: 'Produk ini akan dihapus secara permanen dari toko Anda.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#EF4444',
+        cancelButtonColor: '#64748B',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+    }).then((result) => {
+        if (result.isConfirmed) form.submit();
+    });
+}
+</script>
+{% endblock %}

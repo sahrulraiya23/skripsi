@@ -1,0 +1,175 @@
+{% extends "base_admin.html" %}
+{% block title %}Kelola Kategori{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-tags text-primary"></i> Kelola Kategori</h1>
+    <button class="btn btn-primary btn-sm shadow-sm" data-toggle="modal" data-target="#addModal">
+        <i class="fas fa-plus fa-sm"></i> Tambah Kategori
+    </button>
+</div>
+
+<div class="mb-3">
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">
+        <i class="fas fa-arrow-left"></i> Kembali ke Dashboard
+    </a>
+</div>
+
+<!-- Kategori List -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Daftar Kategori Produk</h6>
+    </div>
+    <div class="card-body">
+        {% if kategori_list %}
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Icon</th>
+                        <th>Nama Kategori</th>
+                        <th>Deskripsi</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for kat in kategori_list %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td class="text-center">
+                            <i class="{{ kat.icon }} text-primary" style="font-size: 1.2rem;"></i>
+                        </td>
+                        <td class="font-weight-bold">{{ kat.nama }}</td>
+                        <td>{{ kat.deskripsi or '-' }}</td>
+                        <td>
+                            <div class="d-flex">
+                                <button class="btn btn-info btn-sm mr-2"
+                                        onclick="openEdit({{ kat.id }}, '{{ kat.nama }}', '{{ kat.deskripsi }}', '{{ kat.icon }}')">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </button>
+                                <form method="POST" style="display: inline;" class="swal-delete-form" data-name="{{ kat.nama }}">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="kategori_id" value="{{ kat.id }}">
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="swalDelete(this)">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="fas fa-tags fa-3x mb-3"></i>
+            <p class="mb-0">Belum ada kategori terdaftar</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal Tambah -->
+<div class="modal fade" id="addModal" tabindex="-1" role="dialog" aria-labelledby="addModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addModalLabel"><i class="fas fa-plus"></i> Tambah Kategori</h5>
+                <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
+            <form method="POST">
+                <div class="modal-body">
+                    <input type="hidden" name="action" value="add">
+                    <div class="form-group">
+                        <label class="font-weight-bold">Nama Kategori *</label>
+                        <input type="text" name="nama" class="form-control" placeholder="Nama kategori" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="font-weight-bold">Deskripsi</label>
+                        <textarea name="deskripsi" class="form-control" rows="3" placeholder="Deskripsi kategori"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="font-weight-bold">Icon (Bootstrap Icons class)</label>
+                        <input type="text" name="icon" class="form-control" value="bi-tag" placeholder="bi-tag">
+                        <small class="form-text text-muted">Contoh: bi-tag, bi-cup-straw, bi-bag-dash, dll.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Edit -->
+<div class="modal fade" id="editModal" tabindex="-1" role="dialog" aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editModalLabel"><i class="fas fa-pencil-alt"></i> Edit Kategori</h5>
+                <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
+            <form method="POST">
+                <div class="modal-body">
+                    <input type="hidden" name="action" value="edit">
+                    <input type="hidden" name="kategori_id" id="editId">
+                    <div class="form-group">
+                        <label class="font-weight-bold">Nama Kategori *</label>
+                        <input type="text" name="nama" id="editNama" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="font-weight-bold">Deskripsi</label>
+                        <textarea name="deskripsi" id="editDeskripsi" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="font-weight-bold">Icon (Bootstrap Icons class)</label>
+                        <input type="text" name="icon" id="editIcon" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openEdit(id, nama, deskripsi, icon) {
+    document.getElementById('editId').value = id;
+    document.getElementById('editNama').value = nama;
+    document.getElementById('editDeskripsi').value = deskripsi;
+    document.getElementById('editIcon').value = icon;
+    $('#editModal').modal('show');
+}
+
+function swalDelete(btn) {
+    const form = btn.closest('form');
+    const name = form.dataset.name;
+    Swal.fire({
+        title: 'Hapus kategori ' + name + '?',
+        text: 'Kategori ini akan dihapus secara permanen.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#EF4444',
+        cancelButtonColor: '#64748B',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+    }).then((result) => {
+        if (result.isConfirmed) form.submit();
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base_admin.html" %}
+{% block title %}Kelola Operasional Toko{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-clock text-primary"></i> Kelola Operasional Toko</h1>
+    <span class="text-muted small">Jadwal operasional chatbot</span>
+</div>
+
+<div class="mb-3">
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">
+        <i class="fas fa-arrow-left"></i> Kembali ke Dashboard
+    </a>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Jadwal Operasional Global (Chatbot)</h6>
+    </div>
+    <div class="card-body">
+        <p class="text-gray-700 small mb-4">
+            Jadwal operasional global ini digunakan oleh sistem chatbot asisten AI untuk memberikan informasi jam buka-tutup kantor admin/layanan pusat kepada pengguna/pembeli.
+        </p>
+        
+        <form method="POST">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped" width="100%" cellspacing="0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Hari</th>
+                            <th style="width: 20%;">Status Toko</th>
+                            <th>Jam Buka</th>
+                            <th>Jam Tutup</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in schedule %}
+                        <tr>
+                            <td class="font-weight-bold text-gray-800 align-middle">{{ d.hari_nama }}</td>
+                            <td class="align-middle">
+                                <select name="is_open_{{ d.hari_index }}" class="form-control">
+                                    <option value="1" {% if d.is_open == 1 %}selected{% endif %}>Buka</option>
+                                    <option value="0" {% if d.is_open == 0 %}selected{% endif %}>Tutup</option>
+                                </select>
+                            </td>
+                            <td>
+                                <input type="time" name="buka_jam_{{ d.hari_index }}" value="{{ d.buka_jam }}" class="form-control">
+                            </td>
+                            <td>
+                                <input type="time" name="tutup_jam_{{ d.hari_index }}" value="{{ d.tutup_jam }}" class="form-control">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <button type="submit" class="btn btn-primary mt-3 px-4 font-weight-bold">
+                <i class="fas fa-save mr-1"></i> Simpan Jadwal Operasional
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

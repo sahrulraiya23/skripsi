@@ -1,0 +1,466 @@
+<!-- Floating Chatbot & WhatsApp Widgets -->
+<div class="floating-widgets-container">
+    <!-- WhatsApp FAB -->
+    <a href="https://wa.me/6285138541304" target="_blank" class="floating-fab whatsapp-fab" title="Hubungi Kami via WhatsApp">
+        <i class="bi bi-whatsapp"></i>
+    </a>
+
+    <!-- Chatbot FAB -->
+    <button class="floating-fab chatbot-fab" id="chatbotFab" title="Tanya Asisten AI">
+        <i class="bi bi-robot"></i>
+    </button>
+</div>
+
+<!-- Floating Chatbot Window -->
+<div class="chatbot-window" id="chatbotWindow">
+    <!-- Window Header -->
+    <div class="chatbot-window-header">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <span class="widget-bot-avatar">🤖</span>
+            <div>
+                <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: white;">Asisten UMKM Kendari</h4>
+                <span class="widget-online-status"><span class="widget-status-dot"></span> Buka • Rule-based</span>
+            </div>
+        </div>
+        <button class="chatbot-close-btn" id="chatbotCloseBtn"><i class="bi bi-x"></i></button>
+    </div>
+
+    <!-- Window Body -->
+    <div class="chatbot-window-body" id="chatbotWindowBody">
+        <div class="widget-chat-bubble bot">
+            <div class="widget-bubble-content">
+                Halo! 👋 Saya asisten virtual UMKM Kendari.<br><br>
+                Silakan tanyakan stok atau harga produk kami.<br>
+                Contoh:<br>
+                • <strong>Berapa harga sinonggi?</strong><br>
+                • <strong>Apakah stok abon ikan masih ada?</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Window Footer & Input -->
+    <div class="chatbot-window-footer">
+        <div class="widget-suggestions">
+            <button class="widget-chip" onclick="sendWidgetSuggestion('Berapa harga sinonggi?')">💰 Harga Sinonggi</button>
+            <button class="widget-chip" onclick="sendWidgetSuggestion('Apakah stok abon ikan masih ada?')">📦 Stok Abon Ikan</button>
+            <button class="widget-chip" onclick="sendWidgetSuggestion('Stok cookies cokelat')">🍪 Stok Cookies</button>
+        </div>
+        <form id="chatbotWindowForm" class="chatbot-window-form">
+            <input type="text" id="chatbotWindowInput" placeholder="Ketik pertanyaan..." autocomplete="off">
+            <button type="submit" class="widget-send-btn"><i class="bi bi-send-fill"></i></button>
+        </form>
+    </div>
+</div>
+
+<style>
+.floating-widgets-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9998;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.floating-fab {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    color: white;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-size: 1.6rem;
+}
+.whatsapp-fab {
+    background: linear-gradient(135deg, #25D366, #128C7E);
+    box-shadow: 0 4px 12px rgba(18,140,126,0.35);
+}
+.chatbot-fab {
+    background: linear-gradient(135deg, var(--primary, #2563eb), var(--secondary, #0891b2));
+    box-shadow: 0 4px 12px rgba(37,99,235,0.35);
+}
+.floating-fab:hover {
+    color: white;
+    transform: scale(1.08) translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+}
+
+/* Chatbot Window */
+.chatbot-window {
+    position: fixed;
+    bottom: 95px;
+    right: 24px;
+    width: 360px;
+    height: 480px;
+    max-height: calc(100vh - 120px);
+    background: white;
+    border-radius: 16px;
+    border: 1px solid rgba(0,0,0,0.08);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.15);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: translateY(20px) scale(0.95);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.15);
+}
+.chatbot-window.open {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+}
+.chatbot-window-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.85rem 1.1rem;
+    background: linear-gradient(135deg, var(--primary, #2563eb), var(--secondary, #0891b2));
+    color: white;
+}
+.widget-bot-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+.widget-online-status {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.7rem;
+    opacity: 0.85;
+}
+.widget-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4ade80;
+    animation: widgetPulse 2s infinite;
+}
+@keyframes widgetPulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+.chatbot-close-btn {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 1.4rem;
+    cursor: pointer;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+.chatbot-close-btn:hover { opacity: 1; }
+
+.chatbot-window-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+/* Bubbles */
+.widget-chat-bubble {
+    display: flex;
+    max-width: 85%;
+    animation: widgetFadeIn 0.2s ease;
+}
+.widget-chat-bubble.bot { align-self: flex-start; }
+.widget-chat-bubble.user { align-self: flex-end; }
+.widget-bubble-content {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px 12px 12px 12px;
+    padding: 0.6rem 0.85rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: #1e293b;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+}
+.widget-chat-bubble.user .widget-bubble-content {
+    background: linear-gradient(135deg, var(--primary, #2563eb), var(--primary-dark, #1d4ed8));
+    color: white;
+    border: none;
+    border-radius: 12px 4px 12px 12px;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15);
+}
+
+/* Product list inside widget */
+.widget-product-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    width: 100%;
+}
+.widget-product-item {
+    display: flex;
+    gap: 0.5rem;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.4rem;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.2s ease;
+}
+.widget-product-item:hover {
+    border-color: var(--primary, #2563eb);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+.widget-product-img {
+    width: 48px;
+    height: 48px;
+    border-radius: 4px;
+    object-fit: cover;
+    background: #f1f5f9;
+}
+.widget-product-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+}
+.widget-product-name {
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #1e293b;
+    margin-bottom: 0.1rem;
+}
+.widget-product-price {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--primary, #2563eb);
+}
+
+/* Typing indicator */
+.widget-typing span {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #94a3b8;
+    animation: widgetTyping 1.3s infinite;
+    margin-right: 3px;
+}
+.widget-typing span:nth-child(2) { animation-delay: 0.2s; }
+.widget-typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes widgetTyping { 0%,80%,100%{transform:scale(0.6);opacity:0.4} 40%{transform:scale(1);opacity:1} }
+
+.chatbot-window-footer {
+    padding: 0.6rem 0.8rem 0.8rem;
+    border-top: 1px solid #e2e8f0;
+    background: white;
+}
+.widget-suggestions {
+    display: flex;
+    gap: 0.3rem;
+    margin-bottom: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+}
+.widget-suggestions::-webkit-scrollbar { display: none; }
+.widget-chip {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 9999px;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.7rem;
+    color: #475569;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+.widget-chip:hover {
+    border-color: var(--primary, #2563eb);
+    color: var(--primary, #2563eb);
+    background: rgba(37,99,235,0.05);
+}
+.chatbot-window-form {
+    display: flex;
+    gap: 0.4rem;
+}
+.chatbot-window-form input {
+    flex: 1;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 9999px;
+    padding: 0.45rem 1rem;
+    font-size: 0.8rem;
+    outline: none;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+.chatbot-window-form input:focus {
+    border-color: var(--primary, #2563eb);
+    background: white;
+}
+.widget-send-btn {
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: var(--primary, #2563eb);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    font-size: 0.85rem;
+}
+.widget-send-btn:hover {
+    background: var(--primary-dark, #1d4ed8);
+}
+
+@keyframes widgetFadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const chatbotFab = document.getElementById('chatbotFab');
+    const chatbotWindow = document.getElementById('chatbotWindow');
+    const chatbotCloseBtn = document.getElementById('chatbotCloseBtn');
+    const chatbotWindowForm = document.getElementById('chatbotWindowForm');
+    const chatbotWindowInput = document.getElementById('chatbotWindowInput');
+    const chatbotWindowBody = document.getElementById('chatbotWindowBody');
+
+    if (!chatbotFab || !chatbotWindow || !chatbotCloseBtn) return;
+
+    // Toggle Window
+    chatbotFab.addEventListener('click', function() {
+        chatbotWindow.classList.toggle('open');
+        if (chatbotWindow.classList.contains('open')) {
+            chatbotWindowInput.focus();
+            chatbotWindowBody.scrollTop = chatbotWindowBody.scrollHeight;
+        }
+    });
+
+    chatbotCloseBtn.addEventListener('click', function() {
+        chatbotWindow.classList.remove('open');
+    });
+
+    // Close on escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            chatbotWindow.classList.remove('open');
+        }
+    });
+
+    function addWidgetMessage(text, isUser) {
+        const bubble = document.createElement('div');
+        bubble.className = 'widget-chat-bubble ' + (isUser ? 'user' : 'bot');
+        bubble.innerHTML = `<div class="widget-bubble-content">${formatWidgetText(text)}</div>`;
+        chatbotWindowBody.appendChild(bubble);
+        chatbotWindowBody.scrollTop = chatbotWindowBody.scrollHeight;
+    }
+
+    function addWidgetProductCards(products) {
+        if (!products || products.length === 0) return;
+        const bubble = document.createElement('div');
+        bubble.className = 'widget-chat-bubble bot';
+        bubble.style.width = '100%';
+        
+        const container = document.createElement('div');
+        container.className = 'widget-product-list';
+        
+        products.forEach(p => {
+            container.innerHTML += `
+            <a href="${p.detail_url}" class="widget-product-item" target="_blank">
+                <img src="${p.gambar_url}" alt="${p.nama}" class="widget-product-img" onerror="this.src='/static/uploads/default.jpg';">
+                <div class="widget-product-info">
+                    <div class="widget-product-name">${p.nama}</div>
+                    <div class="widget-product-price">${p.harga_fmt}</div>
+                </div>
+            </a>`;
+        });
+        
+        bubble.appendChild(container);
+        chatbotWindowBody.appendChild(bubble);
+        chatbotWindowBody.scrollTop = chatbotWindowBody.scrollHeight;
+    }
+
+    function addWidgetTyping() {
+        const bubble = document.createElement('div');
+        bubble.className = 'widget-chat-bubble bot';
+        bubble.id = 'widgetTypingIndicator';
+        bubble.innerHTML = `
+            <div class="widget-bubble-content">
+                <div class="widget-typing"><span></span><span></span><span></span></div>
+            </div>
+        `;
+        chatbotWindowBody.appendChild(bubble);
+        chatbotWindowBody.scrollTop = chatbotWindowBody.scrollHeight;
+    }
+
+    function removeWidgetTyping() {
+        const el = document.getElementById('widgetTypingIndicator');
+        if (el) el.remove();
+    }
+
+    function formatWidgetText(text) {
+        return text
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/\n/g, '<br>');
+    }
+
+    async function sendWidgetMessage(msg) {
+        addWidgetMessage(msg, true);
+        chatbotWindowInput.value = '';
+        addWidgetTyping();
+
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: msg })
+            });
+            const data = await res.json();
+            removeWidgetTyping();
+            if (data.reply) addWidgetMessage(data.reply, false);
+            if (data.products && data.products.length > 0) {
+                addWidgetProductCards(data.products);
+            }
+        } catch (err) {
+            removeWidgetTyping();
+            addWidgetMessage('Terjadi kesalahan koneksi. Silakan coba lagi. 🙏', false);
+        }
+    }
+
+    window.sendWidgetSuggestion = function(text) {
+        sendWidgetMessage(text);
+    };
+
+    chatbotWindowForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const msg = chatbotWindowInput.value.trim();
+        if (msg) sendWidgetMessage(msg);
+    });
+});
+</script>

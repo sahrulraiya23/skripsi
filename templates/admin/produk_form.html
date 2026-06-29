@@ -1,0 +1,244 @@
+{% extends "base_admin.html" %}
+{% block title %}{% if produk %}Edit Produk{% else %}Tambah Produk{% endif %}{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        {% if produk %}
+        <i class="fas fa-edit text-primary"></i> Edit Produk
+        {% else %}
+        <i class="fas fa-plus-circle text-primary"></i> Tambah Produk Baru
+        {% endif %}
+    </h1>
+    <span class="text-muted small">{% if produk %}Perbarui informasi produk{% else %}Detail produk baru{% endif %}</span>
+</div>
+
+<div class="mb-3">
+    <a href="{{ url_for('admin.kelola_produk') }}" class="btn btn-secondary btn-sm">
+        <i class="fas fa-arrow-left"></i> Kembali ke List Produk
+    </a>
+</div>
+
+<div class="row">
+    <!-- Form Card -->
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-info-circle"></i> Informasi Produk</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data" id="produkForm">
+                    <div class="form-group">
+                        <label for="nama" class="font-weight-bold">Nama Produk <span class="text-danger">*</span></label>
+                        <input type="text" id="nama" name="nama" class="form-control"
+                               placeholder="Contoh: Kerupuk Ikan Khas Kendari"
+                               value="{{ produk.nama if produk else '' }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="deskripsi" class="font-weight-bold">Deskripsi Produk</label>
+                        <textarea id="deskripsi" name="deskripsi" class="form-control" rows="4"
+                                  placeholder="Ceritakan keunggulan produk..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="harga" class="font-weight-bold">Harga (Rp) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text">Rp</span>
+                            </div>
+                            <input type="number" id="harga" name="harga" class="form-control"
+                                   placeholder="0" min="1" value="{{ produk.harga|int if produk else '' }}" required>
+                        </div>
+                    </div>
+
+                    <!-- GoFood-style Availability Toggle -->
+                    <div class="form-group">
+                        <label class="font-weight-bold">Status Ketersediaan Produk</label>
+                        <div class="card bg-light p-3 d-flex flex-row align-items-center justify-content-between" id="toggleCard" style="border: 1px solid #e3e6f0;">
+                            <div class="d-flex align-items-center">
+                                <div class="rounded-circle mr-3 d-flex align-items-center justify-content-center text-white" id="toggleIcon" style="width: 40px; height: 40px;">
+                                    <i class="fas fa-check-circle" id="toggleIco"></i>
+                                </div>
+                                <div>
+                                    <div class="font-weight-bold" id="toggleLabel">Produk Tersedia</div>
+                                    <small class="text-muted" id="toggleSub">Pembeli dapat melihat & memesan produk ini</small>
+                                </div>
+                            </div>
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" name="tersedia" class="custom-control-input" id="tersediaCheck"
+                                       {% if produk is none or produk.tersedia %}checked{% endif %}
+                                       onchange="updateToggleUI()">
+                                <label class="custom-control-label" for="tersediaCheck" style="cursor: pointer;"></label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="stok" class="font-weight-bold">Jumlah Stok</label>
+                                <input type="number" id="stok" name="stok" class="form-control"
+                                       placeholder="0" min="0" value="{{ produk.stok if produk else '0' }}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="kategori_id" class="font-weight-bold">Kategori</label>
+                                <select id="kategori_id" name="kategori_id" class="form-control">
+                                    <option value="">-- Pilih Kategori --</option>
+                                    {% for kat in kategori_list %}
+                                    <option value="{{ kat.id }}" {% if produk and produk.kategori_id == kat.id %}selected{% endif %}>
+                                        {{ kat.nama }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Image Upload -->
+                    <div class="form-group">
+                        <label class="font-weight-bold">Gambar Produk</label>
+                        <div class="border rounded p-4 text-center bg-light" id="uploadZone" onclick="document.getElementById('gambar').click()" style="border: 2px dashed #d1d3e2 !important; cursor: pointer;">
+                            <div id="uploadPlaceholder">
+                                <i class="fas fa-cloud-upload-alt fa-2x text-primary mb-2"></i>
+                                <p class="mb-1 font-weight-bold text-gray-700">Klik atau seret file gambar ke sini</p>
+                                <small class="text-muted">JPG, PNG, WebP · Maks 5MB</small>
+                            </div>
+                            <img id="imagePreview" style="display:none; max-height: 200px; max-width: 100%; border-radius: 4px;" alt="preview">
+                        </div>
+                        <input type="file" id="gambar" name="gambar" accept="image/*" style="display:none;" onchange="previewImage(this)">
+                        
+                        {% if produk and produk.gambar != 'default.jpg' %}
+                        <div class="mt-3 d-flex align-items-center border rounded p-2 bg-light">
+                            <img src="{{ url_for('static', filename='uploads/' + produk.gambar) }}"
+                                 alt="" class="img-thumbnail mr-3" style="width:50px; height:50px; object-fit:cover;">
+                            <span class="small text-muted">Gambar saat ini. Kosongkan jika tidak ingin mengubah.</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block mt-4 py-2 font-weight-bold">
+                        {% if produk %}
+                        <i class="fas fa-save mr-1"></i> Simpan Perubahan
+                        {% else %}
+                        <i class="fas fa-plus mr-1"></i> Publikasikan Produk
+                        {% endif %}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tips Sidebar -->
+    <div class="col-lg-4">
+        <div class="card shadow mb-4 border-left-warning">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-warning"><i class="fas fa-lightbulb"></i> Tips Produk Sukses</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0" style="line-height: 1.6;">
+                    <li class="mb-3 d-flex align-items-start">
+                        <i class="fas fa-check text-success mt-1 mr-2"></i>
+                        <span>Gunakan foto produk yang cerah, jelas, dan beresolusi baik.</span>
+                    </li>
+                    <li class="mb-3 d-flex align-items-start">
+                        <i class="fas fa-check text-success mt-1 mr-2"></i>
+                        <span>Judul yang spesifik memudahkan pembeli menemukan produk.</span>
+                    </li>
+                    <li class="mb-3 d-flex align-items-start">
+                        <i class="fas fa-check text-success mt-1 mr-2"></i>
+                        <span>Deskripsikan rasa, bahan baku, berat bersih, dan kelayakan konsumsi secara jelas.</span>
+                    </li>
+                    <li class="d-flex align-items-start">
+                        <i class="fas fa-check text-success mt-1 mr-2"></i>
+                        <span>Perbarui ketersediaan jika stok habis untuk menjaga ulasan positif.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card shadow mb-4">
+            <div class="card-body py-3">
+                <small class="text-muted">
+                    Produk yang terdaftar akan secara otomatis diproses oleh model sistem rekomendasi KNN & NCF kami untuk direkomendasikan ke pembeli relevan.
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Deskripsi pre-populate
+document.addEventListener('DOMContentLoaded', () => {
+    const descText = `{{ produk.deskripsi if produk else '' }}`;
+    if (descText) {
+        document.getElementById('deskripsi').value = descText;
+    }
+});
+
+function previewImage(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById('imagePreview');
+            const placeholder = document.getElementById('uploadPlaceholder');
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            placeholder.style.display = 'none';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+// Drag & drop support
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.borderColor = '#4e73df'; zone.style.background = '#eaecf4'; });
+zone.addEventListener('dragleave', () => { zone.style.borderColor = ''; zone.style.background = ''; });
+zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.style.borderColor = '';
+    zone.style.background = '';
+    const dt = e.dataTransfer;
+    if (dt.files.length) {
+        document.getElementById('gambar').files = dt.files;
+        previewImage(document.getElementById('gambar'));
+    }
+});
+
+// Switch UI Toggle
+function updateToggleUI() {
+    const isChecked = document.getElementById('tersediaCheck').checked;
+    const card = document.getElementById('toggleCard');
+    const iconObj = document.getElementById('toggleIcon');
+    const icoObj = document.getElementById('toggleIco');
+    const label = document.getElementById('toggleLabel');
+    const sub = document.getElementById('toggleSub');
+
+    if (isChecked) {
+        card.style.borderColor = '#1cc88a';
+        card.style.background = 'rgba(28, 200, 138, 0.05)';
+        iconObj.style.background = '#1cc88a';
+        icoObj.className = 'fas fa-check-circle';
+        label.textContent = 'Produk Tersedia';
+        label.className = 'font-weight-bold text-success';
+        sub.textContent = 'Pembeli dapat melihat & memesan produk ini';
+    } else {
+        card.style.borderColor = '#e74a3b';
+        card.style.background = 'rgba(231, 74, 59, 0.05)';
+        iconObj.style.background = '#e74a3b';
+        icoObj.className = 'fas fa-times-circle';
+        label.textContent = 'Produk Habis / Draf';
+        label.className = 'font-weight-bold text-danger';
+        sub.textContent = 'Produk ini disembunyikan dari pembeli';
+    }
+}
+
+// Initialize toggle
+updateToggleUI();
+</script>
+{% endblock %}

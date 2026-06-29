@@ -1,0 +1,99 @@
+{% extends "base_admin.html" %}
+{% block title %}Kelola Users{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-users text-primary"></i> Kelola Pengguna</h1>
+    <span class="badge badge-primary py-2 px-3">{{ users|length }} Pengguna Terdaftar</span>
+</div>
+
+<div class="mb-3">
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">
+        <i class="fas fa-arrow-left"></i> Kembali ke Dashboard
+    </a>
+</div>
+
+<!-- DataTales Example -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Daftar Pengguna Sistem</h6>
+    </div>
+    <div class="card-body">
+        {% if users %}
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Username</th>
+                        <th>Nama Lengkap</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Terdaftar</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td class="font-weight-bold">{{ user.username }}</td>
+                        <td>{{ user.nama_lengkap }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            {% if user.role == 'admin' %}
+                            <span class="badge badge-danger text-uppercase px-2 py-1">{{ user.role }}</span>
+                            {% elif user.role == 'seller' %}
+                            <span class="badge badge-success text-uppercase px-2 py-1">{{ user.role }}</span>
+                            {% else %}
+                            <span class="badge badge-info text-uppercase px-2 py-1">{{ user.role }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="small">{{ user.created_at }}</td>
+                        <td>
+                            {% if user.id != current_user.id %}
+                            <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" class="swal-delete-form d-inline" data-name="{{ user.username }}">
+                                <button type="button" class="btn btn-danger btn-sm" onclick="swalDelete(this)">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="text-muted small">Akun Anda</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="fas fa-users fa-3x mb-3"></i>
+            <p class="mb-0">Belum ada pengguna terdaftar</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function swalDelete(btn) {
+    const form = btn.closest('form');
+    const name = form.dataset.name;
+    Swal.fire({
+        title: 'Hapus ' + name + '?',
+        text: 'Pengguna ini akan dihapus secara permanen.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#EF4444',
+        cancelButtonColor: '#64748B',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+    }).then((result) => {
+        if (result.isConfirmed) form.submit();
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,432 @@
+{% extends "base.html" %}
+{% block title %}{{ produk.nama }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <ul class="breadcrumb">
+        <li><a href="{{ url_for('main.index') }}">Beranda</a></li>
+        {% if produk.kategori_nama %}
+        <li><a href="{{ url_for('main.list_produk', kategori=produk.kategori_id) }}">{{ produk.kategori_nama }}</a></li>
+        {% endif %}
+        <li>{{ produk.nama }}</li>
+    </ul>
+
+    <div class="product-detail">
+        <div class="product-image" style="position: relative; height: 500px;">
+            <a class="product-image-wrapper" href="#" style="display: block; width: 100%; height: 100%;">
+                <img src="{{ url_for('static', filename='uploads/' + produk.gambar) }}" alt="{{ produk.nama }}"
+                     onerror="let wrapper = this.closest('.product-image-wrapper'); wrapper.querySelector('img').style.display='none'; wrapper.querySelector('.no-photo-placeholder').style.display='flex';"
+                     style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                <div class="no-photo-placeholder" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
+                    <i class="bi bi-image"></i>
+                    <span>No Photos</span>
+                </div>
+            </a>
+        </div>
+
+        <div class="product-info">
+            <div style="display: inline-flex; align-items: center; gap: 0.4rem; background: var(--bg-highlight); padding: 0.3rem 0.8rem; border-radius: var(--radius-full); font-size: 0.78rem; font-weight: 700; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.8rem;">
+                {{ produk.kategori_nama or 'Umum' }}
+            </div>
+            <h1>{{ produk.nama }}</h1>
+
+            <div class="card-rating mt-1" style="font-size: 1rem; margin-bottom: 0.5rem;">
+                <span class="stars" style="font-size: 1.3rem; color: var(--accent);">
+                    {% for i in range(5) %}
+                        {% if i < produk.avg_rating|round|int %}★{% else %}☆{% endif %}
+                    {% endfor %}
+                </span>
+                <span style="font-weight: 600;">{{ "%.1f"|format(produk.avg_rating) }}</span>
+                <span class="rating-count">({{ produk.total_rating }} ulasan)</span>
+            </div>
+
+            <div class="product-price">Rp {{ "{:,.0f}".format(produk.harga) }}</div>
+
+            <div class="product-meta">
+                <span>
+                    <i class="bi bi-shop"></i>
+                    <a href="#" onclick="openSellerModal(event)" style="color: var(--primary); font-weight: 600; text-decoration: none; border-bottom: 1px dashed var(--primary);">
+                        {{ produk.seller_nama }}
+                    </a>
+                </span>
+                <span><i class="bi bi-box"></i> Stok: {{ produk.stok }}</span>
+                <span><i class="bi bi-calendar"></i> {{ produk.created_at }}</span>
+            </div>
+
+
+            <div class="product-desc">
+                <h3 style="margin-bottom: 0.5rem; font-size: 1rem; color: var(--text-primary);">Deskripsi Produk</h3>
+                {{ produk.deskripsi or 'Belum ada deskripsi.' }}
+            </div>
+
+            {% set wa_number = produk.seller_no_telepon %}
+            {% if wa_number %}
+                {% if wa_number.startswith('0') %}
+                    {% set wa_number = '62' ~ wa_number[1:] %}
+                {% endif %}
+                <a href="https://wa.me/{{ wa_number }}?text=Halo%20kak,%20saya%20tertarik%20dengan%20produk%20{{ produk.nama|urlencode }}%20di%20UMKM%20Kendari." target="_blank" class="btn btn-success" style="width: 100%; border-radius: var(--radius-sm); margin-top: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; background-color: #25D366; border-color: #25D366;">
+                    <i class="bi bi-whatsapp"></i> Hubungi Penjual (WhatsApp)
+                </a>
+            {% else %}
+                <button disabled class="btn btn-secondary" style="width: 100%; border-radius: var(--radius-sm); margin-top: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                    <i class="bi bi-whatsapp"></i> Nomor WhatsApp Tidak Tersedia
+                </button>
+            {% endif %}
+
+            <!-- Rating Form -->
+            {% if current_user.is_authenticated and current_user.role == 'buyer' %}
+            <div class="glass-card" style="margin-top: 1.5rem;">
+                <h3 style="margin-bottom: 1rem; font-size: 1.05rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <i class="bi bi-star" style="color: var(--accent);"></i>
+                    {% if user_rating %}Update Rating Anda{% else %}Beri Rating{% endif %}
+                </h3>
+                <form method="POST" action="{{ url_for('main.submit_rating', produk_id=produk.id) }}">
+                    <div class="star-rating" id="starRating">
+                        {% for i in range(5, 0, -1) %}
+                        <input type="radio" id="star{{ i }}" name="score" value="{{ i }}"
+                               {% if user_rating and user_rating.score == i %}checked{% endif %}>
+                        <label for="star{{ i }}">★</label>
+                        {% endfor %}
+                    </div>
+                    <div class="form-group mt-1">
+                        <textarea name="review" class="form-control" rows="3"
+                                  placeholder="Tulis ulasan Anda (opsional)...">{{ user_rating.review if user_rating else '' }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="border-radius: var(--radius-sm);">
+                        <i class="bi bi-send"></i>
+                        {% if user_rating %}Update Rating{% else %}Kirim Rating{% endif %}
+                    </button>
+                </form>
+            </div>
+            {% elif not current_user.is_authenticated %}
+            <div class="glass-card text-center" style="margin-top: 1.5rem;">
+                <i class="bi bi-lock" style="font-size: 1.5rem; color: var(--text-muted); margin-bottom: 0.5rem; display: block;"></i>
+                <p><a href="{{ url_for('auth.login') }}" style="font-weight: 600;">Login</a> untuk memberi rating produk ini</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Reviews -->
+    <section class="section">
+        <div class="section-header">
+            <h2><i class="bi bi-chat-dots"></i> Ulasan ({{ reviews|length }})</h2>
+        </div>
+
+        {% if reviews %}
+            {% for review in reviews %}
+            <div class="review-card">
+                <div class="review-header">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
+                            {{ review.username[0]|upper }}
+                        </div>
+                        <div>
+                            <span class="review-user">{{ review.username }}</span>
+                            <span class="stars" style="margin-left: 0.5rem; color: var(--accent); font-size: 0.85rem;">
+                                {% for i in range(5) %}
+                                    {% if i < review.score %}★{% else %}☆{% endif %}
+                                {% endfor %}
+                            </span>
+                        </div>
+                    </div>
+                    <span class="review-date">{{ review.created_at }}</span>
+                </div>
+                {% if review.review %}
+                <p class="review-text" style="padding-left: 2.6rem;">{{ review.review }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-chat-left-text"></i>
+                <p>Belum ada ulasan untuk produk ini</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- Produk Serupa -->
+    {% if produk_serupa %}
+    <section class="section">
+        <div class="section-header">
+            <h2><i class="bi bi-grid-3x3-gap"></i> Produk Serupa</h2>
+        </div>
+        <div class="product-grid">
+            {% for p in produk_serupa %}
+            <div class="product-card">
+                <div class="card-image" style="height: 200px; position: relative;">
+                    <a href="{{ url_for('main.detail_produk', produk_id=p.id) }}" class="product-image-wrapper">
+                        <img src="{{ url_for('static', filename='uploads/' + p.gambar) }}" alt="{{ p.nama }}"
+                             onerror="let wrapper = this.closest('.product-image-wrapper'); wrapper.querySelector('img').style.display='none'; wrapper.querySelector('.no-photo-placeholder').style.display='flex';"
+                             style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                        <div class="no-photo-placeholder" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
+                            <i class="bi bi-image"></i>
+                            <span>No Photos</span>
+                        </div>
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="card-category">{{ p.kategori_nama or 'Umum' }}</div>
+                    <h3 class="card-title">
+                        <a href="{{ url_for('main.detail_produk', produk_id=p.id) }}">{{ p.nama }}</a>
+                    </h3>
+                    <div class="card-price">Rp {{ "{:,.0f}".format(p.harga) }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+
+<!-- Seller Info Modal -->
+<div id="sellerModal" class="seller-modal">
+    <div class="seller-modal-content">
+        <span class="seller-modal-close" onclick="closeSellerModal()">&times;</span>
+        <div class="seller-modal-header">
+            <i class="bi bi-shop seller-icon"></i>
+            <h2>Detail Informasi UMKM</h2>
+        </div>
+        <div class="seller-modal-body">
+            <div class="seller-info-group">
+                <label>Nama UMKM / Toko:</label>
+                <div class="seller-info-value">{{ seller.nama_lengkap }}</div>
+            </div>
+            <div class="seller-info-group">
+                <label>Kecamatan:</label>
+                <div class="seller-info-value">{{ seller.kecamatan or 'Kendari' }}</div>
+            </div>
+            <div class="seller-info-group">
+                <label>Alamat Toko:</label>
+                <div class="seller-info-value">{{ seller.alamat or 'Alamat tidak tersedia' }}</div>
+            </div>
+            <div class="seller-info-group">
+                <label>No. Telepon / WhatsApp:</label>
+                <div class="seller-info-value">{{ seller.no_telepon or 'Nomor tidak tersedia' }}</div>
+            </div>
+            <div class="seller-info-group">
+                <label>Email:</label>
+                <div class="seller-info-value">{{ seller.email or 'Email tidak tersedia' }}</div>
+            </div>
+            
+            {% if seller_schedule %}
+            <div class="seller-info-group">
+                <label>Jam Operasional:</label>
+                <div class="seller-schedule-list">
+                    {% for day in seller_schedule %}
+                    <div class="seller-schedule-item {% if not day.is_open %}text-muted{% endif %}" style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.25rem;">
+                        <span class="day-name" style="font-weight: 600;">{{ day.hari_nama }}:</span>
+                        <span class="day-hours" style="font-weight: 500;">
+                            {% if day.is_open %}
+                                {{ day.buka_jam }} - {{ day.tutup_jam }}
+                            {% else %}
+                                <span class="badge-tutup" style="background-color: #fee2e2; color: #ef4444; padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700;">Tutup</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        <div class="seller-modal-footer">
+            {% if seller.no_telepon %}
+                {% set wa_num = seller.no_telepon %}
+                {% if wa_num.startswith('0') %}
+                    {% set wa_num = '62' ~ wa_num[1:] %}
+                {% endif %}
+                <a href="https://wa.me/{{ wa_num }}" target="_blank" class="btn-whatsapp-modal">
+                    <i class="bi bi-whatsapp"></i> Hubungi via WhatsApp
+                </a>
+            {% endif %}
+            <button onclick="closeSellerModal()" class="btn-close-modal">Tutup</button>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Modal Styles */
+.seller-modal {
+    display: none; 
+    position: fixed; 
+    z-index: 10000; 
+    left: 0;
+    top: 0;
+    width: 100%; 
+    height: 100%; 
+    overflow: auto; 
+    background-color: rgba(15, 23, 42, 0.6); 
+    backdrop-filter: blur(4px);
+    transition: opacity 0.3s ease;
+}
+
+.seller-modal-content {
+    background-color: #ffffff;
+    margin: 8% auto; 
+    padding: 2rem;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    width: 90%;
+    max-width: 500px; 
+    border-radius: 16px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    position: relative;
+    animation: modalSlideDown 0.3s ease-out;
+}
+
+@keyframes modalSlideDown {
+    from {
+        transform: translateY(-30px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.seller-modal-close {
+    color: #94a3b8;
+    position: absolute;
+    top: 1.2rem;
+    right: 1.5rem;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.seller-modal-close:hover,
+.seller-modal-close:focus {
+    color: #1e293b;
+    text-decoration: none;
+}
+
+.seller-modal-header {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.seller-modal-header h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.seller-icon {
+    font-size: 1.5rem;
+    color: var(--primary);
+}
+
+.seller-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    color: #334155;
+    text-align: left;
+}
+
+.seller-info-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.seller-info-group label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0;
+}
+
+.seller-info-value {
+    font-size: 1rem;
+    font-weight: 500;
+    color: #1e293b;
+}
+
+.seller-schedule-list {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.seller-modal-footer {
+    display: flex;
+    gap: 0.8rem;
+    margin-top: 2rem;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 1rem;
+}
+
+.btn-whatsapp-modal {
+    flex: 1;
+    background-color: #25d366;
+    color: #ffffff !important;
+    border: none;
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.btn-whatsapp-modal:hover {
+    background-color: #128c7e;
+    text-decoration: none;
+}
+
+.btn-close-modal {
+    background-color: #e2e8f0;
+    color: #475569;
+    border: none;
+    border-radius: 8px;
+    padding: 0.6rem 1.2rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    font-size: 0.9rem;
+}
+
+.btn-close-modal:hover {
+    background-color: #cbd5e1;
+}
+</style>
+
+<script>
+function openSellerModal(e) {
+    if (e) e.preventDefault();
+    document.getElementById('sellerModal').style.display = 'block';
+    document.body.style.overflow = 'hidden';
+}
+
+function closeSellerModal() {
+    document.getElementById('sellerModal').style.display = 'none';
+    document.body.style.overflow = 'auto';
+}
+
+window.onclick = function(event) {
+    var modal = document.getElementById('sellerModal');
+    if (event.target == modal) {
+        closeSellerModal();
+    }
+}
+</script>
+{% endblock %}
+

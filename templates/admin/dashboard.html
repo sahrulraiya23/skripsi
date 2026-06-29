@@ -1,0 +1,328 @@
+{% extends "base_admin.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800"><i class="bi bi-speedometer2 text-primary"></i> Dashboard Admin</h1>
+    <span class="text-muted small">Ringkasan statistik sistem UMKM Kendari</span>
+</div>
+
+<!-- Statistik Row -->
+<div class="row">
+
+    <!-- Total Users -->
+    <div class="col-xl-2 col-md-4 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total User</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.total_users }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buyers -->
+    <div class="col-xl-2 col-md-4 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Pembeli</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.total_buyers }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-tag fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sellers -->
+    <div class="col-xl-2 col-md-4 mb-4">
+        <div class="card border-left-secondary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">Penjual UMKM</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.total_sellers }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-store fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Produk -->
+    <div class="col-xl-2 col-md-4 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Produk</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.total_produk }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-box fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kategori -->
+    <div class="col-xl-2 col-md-4 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Kategori</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.total_kategori }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-tags fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rating -->
+    <div class="col-xl-2 col-md-4 mb-4">
+        <div class="card border-left-danger shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Rating</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.total_ratings }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-star fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row">
+
+    <div class="col-xl-6 col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-chart-bar"></i> Rating per Kategori</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-area" style="position: relative; height: 260px;">
+                    <canvas id="chartKategori"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-6 col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-chart-pie"></i> Distribusi Rating</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-pie" style="position: relative; height: 260px;">
+                    <canvas id="chartDistribusi"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-6 col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-trophy"></i> Top Produk (Rating Terbanyak)</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-area" style="position: relative; height: 260px;">
+                    <canvas id="chartTopProduk"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-6 col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-users"></i> Distribusi User</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-pie" style="position: relative; height: 260px;">
+                    <canvas id="chartUsers"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Menu Kelola -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-th-large"></i> Menu Kelola Cepat</h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-6 col-md-4 col-lg-3 mb-3">
+                <a href="{{ url_for('admin.kelola_kategori') }}" class="btn btn-primary btn-block p-3">
+                    <i class="fas fa-tags fa-2x d-block mb-2"></i>
+                    <span>Kelola Kategori</span>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-lg-3 mb-3">
+                <a href="{{ url_for('admin.kelola_produk') }}" class="btn btn-success btn-block p-3">
+                    <i class="fas fa-box-seam fa-2x d-block mb-2"></i>
+                    <span>Kelola Produk</span>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-lg-3 mb-3">
+                <a href="{{ url_for('admin.kelola_users') }}" class="btn btn-info btn-block p-3">
+                    <i class="fas fa-users fa-2x d-block mb-2"></i>
+                    <span>Kelola Users</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Data -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-download"></i> Export Data CSV</h6>
+    </div>
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('admin.export_ratings') }}" class="btn btn-outline-primary mr-2 mb-2">
+                <i class="fas fa-file-csv"></i> Export Ratings (CSV)
+            </a>
+            <a href="{{ url_for('admin.export_users') }}" class="btn btn-outline-info mr-2 mb-2">
+                <i class="fas fa-file-csv"></i> Export Users (CSV)
+            </a>
+            <a href="{{ url_for('admin.export_produk') }}" class="btn btn-outline-success mb-2">
+                <i class="fas fa-file-csv"></i> Export Produk (CSV)
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+Chart.defaults.color = '#475569';
+Chart.defaults.borderColor = 'rgba(0, 0, 0, 0.05)';
+Chart.defaults.font.family = "'Nunito', sans-serif";
+
+const colors = ['#2563EB', '#0891B2', '#F59E0B', '#10B981', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6'];
+const pieColors = ['rgba(37,99,235,0.8)', 'rgba(8,145,178,0.8)', 'rgba(245,158,11,0.8)', 'rgba(16,185,129,0.8)', 'rgba(239,68,68,0.8)'];
+
+fetch('{{ url_for("admin.chart_data") }}')
+.then(r => r.json())
+.then(data => {
+    // Rating per Kategori
+    new Chart(document.getElementById('chartKategori'), {
+        type: 'bar',
+        data: {
+            labels: data.rating_per_kategori.labels,
+            datasets: [{
+                label: 'Total Rating',
+                data: data.rating_per_kategori.totals,
+                backgroundColor: colors.slice(0, data.rating_per_kategori.labels.length),
+                borderRadius: 4,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Distribusi Rating
+    new Chart(document.getElementById('chartDistribusi'), {
+        type: 'doughnut',
+        data: {
+            labels: data.rating_distribusi.labels,
+            datasets: [{
+                data: data.rating_distribusi.totals,
+                backgroundColor: pieColors,
+                borderWidth: 2,
+                borderColor: '#fff',
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { padding: 8, font: { size: 11 } } } },
+            cutout: '60%'
+        }
+    });
+
+    // Top Produk
+    new Chart(document.getElementById('chartTopProduk'), {
+        type: 'bar',
+        data: {
+            labels: data.top_produk.labels,
+            datasets: [{
+                label: 'Total Rating',
+                data: data.top_produk.totals,
+                backgroundColor: 'rgba(8,145,178,0.7)',
+                borderRadius: 4,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' } },
+                y: { grid: { display: false } }
+            }
+        }
+    });
+
+    // User Roles
+    new Chart(document.getElementById('chartUsers'), {
+        type: 'pie',
+        data: {
+            labels: data.user_roles.labels,
+            datasets: [{
+                data: data.user_roles.totals,
+                backgroundColor: ['#2563EB', '#0891B2', '#F59E0B'],
+                borderWidth: 2,
+                borderColor: '#fff',
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { padding: 8, font: { size: 11 } } } }
+        }
+    });
+});
+</script>
+{% endblock %}

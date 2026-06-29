@@ -1,0 +1,513 @@
+{% extends "base_admin.html" %}
+{% block title %}Evaluasi Model KNN & NCF{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-chart-line text-primary"></i> Evaluasi Model Rekomendasi</h1>
+    <div class="d-flex">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm mr-2">
+            <i class="fas fa-arrow-left"></i> Dashboard
+        </a>
+        <a href="{{ url_for('admin.train_model') }}" class="btn btn-primary btn-sm">
+            <i class="fas fa-brain"></i> Training NCF
+        </a>
+    </div>
+</div>
+
+<!-- Stats Overview Cards -->
+<div class="row">
+    <!-- Total Rating -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Rating</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_ratings }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-star fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Users -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">User Aktif</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_users }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KNN Precision@10 -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">KNN Precision@10</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ "%.1f"|format(knn_eval.precision_at_10 * 100) }}%</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-bullseye fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NCF Precision@10 -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">NCF Precision@10</div>
+                        <div class="h5 mb-0 font-weight-bold text-success-dark">
+                            {% if ncf_eval %}{{ "%.1f"|format(ncf_eval.precision_at_10 * 100) }}%{% else %}N/A{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-cpu fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading indicator -->
+<div id="chartLoading" class="text-center py-5 text-muted">
+    <i class="fas fa-spinner fa-spin fa-2x mb-3"></i>
+    <p>Menghitung evaluasi metrik...</p>
+</div>
+
+<!-- Charts Section -->
+<div id="chartsSection" style="display:none;">
+    <div class="row">
+        <!-- Precision Chart -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-chart-bar"></i> Precision@K Comparison</h6>
+                    <small class="text-muted">Proporsi item relevan dalam Top-K rekomendasi</small>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 220px;">
+                        <canvas id="chartPrecision"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recall Chart -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-redo"></i> Recall@K Comparison</h6>
+                    <small class="text-muted">Cakupan item relevan yang berhasil ditemukan</small>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 220px;">
+                        <canvas id="chartRecall"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- F1 Chart -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-bolt"></i> F1-Score@K Comparison</h6>
+                    <small class="text-muted">Rata-rata harmonik antara Precision dan Recall</small>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 220px;">
+                        <canvas id="chartF1"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Radar Chart -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-hexagon-nodes"></i> Radar Perbandingan Komprehensif</h6>
+                    <small class="text-muted">Perbandingan multi-dimensi KNN vs NCF</small>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 220px;">
+                        <canvas id="chartRadar"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Chart -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-exclamation-triangle"></i> MAE & RMSE (Error Prediksi)</h6>
+                    <small class="text-muted">Lebih kecil = lebih baik (error minimal)</small>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 220px;">
+                        <canvas id="chartError"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overall Chart -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow h-100">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-tachometer-alt"></i> Skor Keseluruhan (Average)</h6>
+                    <small class="text-muted">Rata-rata semua metrik Precision + Recall + F1</small>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 220px;">
+                        <canvas id="chartOverall"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Table Card -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-table"></i> Tabel Metrik Perbandingan Lengkap</h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped" width="100%" cellspacing="0">
+                <thead>
+                    <tr class="bg-light">
+                        <th>Metrik</th>
+                        <th style="text-align:center; width: 25%;">KNN</th>
+                        <th style="text-align:center; width: 25%;">NCF</th>
+                        <th style="text-align:center; width: 20%;">Pemenang</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set ncf = ncf_eval or {} %}
+
+                    {% macro winner(knn_val, ncf_val, higher_is_better=true) %}
+                        {% if ncf_eval %}
+                            {% if higher_is_better %}
+                                {% if knn_val > ncf_val %}<span class="badge badge-primary font-weight-bold">KNN</span>
+                                {% elif ncf_val > knn_val %}<span class="badge badge-success font-weight-bold">NCF</span>
+                                {% else %}<span class="badge badge-secondary font-weight-bold">Seri</span>{% endif %}
+                            {% else %}
+                                {% if knn_val < ncf_val %}<span class="badge badge-primary font-weight-bold">KNN</span>
+                                {% elif ncf_val < knn_val %}<span class="badge badge-success font-weight-bold">NCF</span>
+                                {% else %}<span class="badge badge-secondary font-weight-bold">Seri</span>{% endif %}
+                            {% endif %}
+                        {% else %}<span class="badge badge-primary font-weight-bold">KNN</span>{% endif %}
+                    {% endmacro %}
+
+                    <tr>
+                        <td class="font-weight-bold text-gray-700">Precision@5</td>
+                        <td style="text-align:center;" class="text-primary font-weight-bold">{{ "%.2f"|format(knn_eval.precision_at_5 * 100) }}%</td>
+                        <td style="text-align:center;" class="text-success font-weight-bold">{% if ncf_eval %}{{ "%.2f"|format(ncf_eval.precision_at_5 * 100) }}%{% else %}<em>N/A</em>{% endif %}</td>
+                        <td style="text-align:center;">{{ winner(knn_eval.precision_at_5, ncf_eval.precision_at_5 if ncf_eval else 0) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="font-weight-bold text-gray-700">Precision@10</td>
+                        <td style="text-align:center;" class="text-primary font-weight-bold">{{ "%.2f"|format(knn_eval.precision_at_10 * 100) }}%</td>
+                        <td style="text-align:center;" class="text-success font-weight-bold">{% if ncf_eval %}{{ "%.2f"|format(ncf_eval.precision_at_10 * 100) }}%{% else %}<em>N/A</em>{% endif %}</td>
+                        <td style="text-align:center;">{{ winner(knn_eval.precision_at_10, ncf_eval.precision_at_10 if ncf_eval else 0) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="font-weight-bold text-gray-700">Recall@5</td>
+                        <td style="text-align:center;" class="text-primary font-weight-bold">{{ "%.2f"|format(knn_eval.recall_at_5 * 100) }}%</td>
+                        <td style="text-align:center;" class="text-success font-weight-bold">{% if ncf_eval %}{{ "%.2f"|format(ncf_eval.recall_at_5 * 100) }}%{% else %}<em>N/A</em>{% endif %}</td>
+                        <td style="text-align:center;">{{ winner(knn_eval.recall_at_5, ncf_eval.recall_at_5 if ncf_eval else 0) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="font-weight-bold text-gray-700">Recall@10</td>
+                        <td style="text-align:center;" class="text-primary font-weight-bold">{{ "%.2f"|format(knn_eval.recall_at_10 * 100) }}%</td>
+                        <td style="text-align:center;" class="text-success font-weight-bold">{% if ncf_eval %}{{ "%.2f"|format(ncf_eval.recall_at_10 * 100) }}%{% else %}<em>N/A</em>{% endif %}</td>
+                        <td style="text-align:center;">{{ winner(knn_eval.recall_at_10, ncf_eval.recall_at_10 if ncf_eval else 0) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="font-weight-bold text-gray-700">F1@5</td>
+                        <td style="text-align:center;" class="text-primary font-weight-bold">{{ "%.2f"|format(knn_eval.f1_at_5 * 100) }}%</td>
+                        <td style="text-align:center;" class="text-success font-weight-bold">{% if ncf_eval %}{{ "%.2f"|format(ncf_eval.f1_at_5 * 100) }}%{% else %}<em>N/A</em>{% endif %}</td>
+                        <td style="text-align:center;">{{ winner(knn_eval.f1_at_5, ncf_eval.f1_at_5 if ncf_eval else 0) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="font-weight-bold text-gray-700">F1@10</td>
+                        <td style="text-align:center;" class="text-primary font-weight-bold">{{ "%.2f"|format(knn_eval.f1_at_10 * 100) }}%</td>
+                        <td style="text-align:center;" class="text-success font-weight-bold">{% if ncf_eval %}{{ "%.2f"|format(ncf_eval.f1_at_10 * 100) }}%{% else %}<em>N/A</em>{% endif %}</td>
+                        <td style="text-align:center;">{{ winner(knn_eval.f1_at_10, ncf_eval.f1_at_10 if ncf_eval else 0) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="font-weight-bold text-gray-700">NDCG@10</td>
+                        <td style="text-align:center;" class="text-primary font-weight-bold">{{ "%.2f"|format(knn_eval.ndcg_at_10 * 100) }}%</td>
+                        <td style="text-align:center;" class="text-success font-weight-bold">{% if ncf_eval %}{{ "%.2f"|format(ncf_eval.ndcg_at_10 * 100) }}%{% else %}<em>N/A</em>{% endif %}</td>
+                        <td style="text-align:center;">{{ winner(knn_eval.ndcg_at_10, ncf_eval.ndcg_at_10 if ncf_eval else 0) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="font-weight-bold text-gray-700">MAE (↓ lebih baik)</td>
+                        <td style="text-align:center;" class="text-primary font-weight-bold">{{ "%.4f"|format(knn_eval.mae) }}</td>
+                        <td style="text-align:center;" class="text-success font-weight-bold">{% if ncf_eval %}{{ "%.4f"|format(ncf_eval.mae) }}{% else %}<em>N/A</em>{% endif %}</td>
+                        <td style="text-align:center;">{{ winner(knn_eval.mae, ncf_eval.mae if ncf_eval else 99, higher_is_better=false) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="font-weight-bold text-gray-700">RMSE (↓ lebih baik)</td>
+                        <td style="text-align:center;" class="text-primary font-weight-bold">{{ "%.4f"|format(knn_eval.rmse) }}</td>
+                        <td style="text-align:center;" class="text-success font-weight-bold">{% if ncf_eval %}{{ "%.4f"|format(ncf_eval.rmse) }}{% else %}<em>N/A</em>{% endif %}</td>
+                        <td style="text-align:center;">{{ winner(knn_eval.rmse, ncf_eval.rmse if ncf_eval else 99, higher_is_better=false) }}</td>
+                    </tr>
+                    <tr class="table-info small">
+                        <td class="font-weight-bold">Data Uji Evaluasi</td>
+                        <td style="text-align:center;">{{ knn_eval.evaluated_users|default(0) }} user / {{ knn_eval.total_test }} rating</td>
+                        <td style="text-align:center;">{% if ncf_eval %}{{ ncf_eval.evaluated_users }}/{{ ncf_eval.total_users }} user{% else %}<em>N/A</em>{% endif %}</td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        {% if not ncf_eval %}
+        <div class="alert alert-warning mt-3 border-left-warning mb-0">
+            <i class="fas fa-exclamation-triangle"></i>
+            Model NCF belum dilatih (no model files). Silakan <a href="{{ url_for('admin.train_model') }}" class="btn btn-primary btn-sm ml-2">Training Sekarang</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Penjelasan Metrik -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-info-circle"></i> Penjelasan Metrik Evaluasi</h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <div class="bg-light p-3 rounded" style="border: 1px solid #e3e6f0;">
+                    <h6 class="font-weight-bold text-primary">Precision@K</h6>
+                    <p class="small text-gray-700 mb-1">Menilai keakuratan rekomendasi dengan mengukur berapa banyak produk yang direkomendasikan masuk kategori relevan (rating &ge; 4).</p>
+                    <code>Formula: |Relevan &cap; Rekomendasi@K| / K</code>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="bg-light p-3 rounded" style="border: 1px solid #e3e6f0;">
+                    <h6 class="font-weight-bold text-primary">Recall@K</h6>
+                    <p class="small text-gray-700 mb-1">Mengukur kemampuan algoritma dalam menemukan kembali semua produk relevan yang disukai user dari seluruh katalog.</p>
+                    <code>Formula: |Relevan &cap; Rekomendasi@K| / |Relevan|</code>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="bg-light p-3 rounded" style="border: 1px solid #e3e6f0;">
+                    <h6 class="font-weight-bold text-primary">F1-Score@K</h6>
+                    <p class="small text-gray-700 mb-1">Rata-rata harmonik gabungan antara Precision dan Recall. Menilai keseimbangan performa model.</p>
+                    <code>Formula: 2 &times; (P &times; R) / (P + R)</code>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="bg-light p-3 rounded" style="border: 1px solid #e3e6f0;">
+                    <h6 class="font-weight-bold text-primary">NDCG@K</h6>
+                    <p class="small text-gray-700 mb-1">Normalized Discounted Cumulative Gain menilai posisi urutan item rekomendasi. Memberi skor tinggi jika item relevan diletakkan paling atas.</p>
+                    <code>Formula: DCG@K / IDCG@K</code>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+Chart.defaults.color = '#475569';
+Chart.defaults.borderColor = 'rgba(0, 0, 0, 0.05)';
+Chart.defaults.font.family = "'Nunito', sans-serif";
+
+const KNN_COLOR  = 'rgba(78, 115, 223, 0.85)';
+const NCF_COLOR  = 'rgba(28, 200, 138, 0.85)';
+const KNN_LIGHT  = 'rgba(78, 115, 223, 0.15)';
+const NCF_LIGHT  = 'rgba(28, 200, 138, 0.15)';
+
+const chartOpts = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 10 } },
+        tooltip: { mode: 'index', intersect: false }
+    }
+};
+
+fetch('{{ url_for("admin.evaluasi_chart_data") }}')
+    .then(r => r.json())
+    .then(d => {
+        document.getElementById('chartLoading').style.display = 'none';
+        document.getElementById('chartsSection').style.display = 'block';
+
+        const knn = d.knn;
+        const ncf = d.ncf;
+
+        // --- Precision@K ---
+        new Chart(document.getElementById('chartPrecision'), {
+            type: 'bar',
+            data: {
+                labels: ['Precision@5', 'Precision@10'],
+                datasets: [
+                    { label: 'KNN', data: [knn.precision_at_5, knn.precision_at_10], backgroundColor: KNN_COLOR, borderRadius: 4, borderSkipped: false },
+                    { label: 'NCF', data: [ncf.precision_at_5, ncf.precision_at_10], backgroundColor: NCF_COLOR, borderRadius: 4, borderSkipped: false }
+                ]
+            },
+            options: { ...chartOpts, scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } } }
+        });
+
+        // --- Recall@K ---
+        new Chart(document.getElementById('chartRecall'), {
+            type: 'bar',
+            data: {
+                labels: ['Recall@5', 'Recall@10'],
+                datasets: [
+                    { label: 'KNN', data: [knn.recall_at_5, knn.recall_at_10], backgroundColor: KNN_COLOR, borderRadius: 4, borderSkipped: false },
+                    { label: 'NCF', data: [ncf.recall_at_5, ncf.recall_at_10], backgroundColor: NCF_COLOR, borderRadius: 4, borderSkipped: false }
+                ]
+            },
+            options: { ...chartOpts, scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } } }
+        });
+
+        // --- F1@K ---
+        new Chart(document.getElementById('chartF1'), {
+            type: 'bar',
+            data: {
+                labels: ['F1@5', 'F1@10'],
+                datasets: [
+                    { label: 'KNN', data: [knn.f1_at_5, knn.f1_at_10], backgroundColor: KNN_COLOR, borderRadius: 4, borderSkipped: false },
+                    { label: 'NCF', data: [ncf.f1_at_5, ncf.f1_at_10], backgroundColor: NCF_COLOR, borderRadius: 4, borderSkipped: false }
+                ]
+            },
+            options: { ...chartOpts, scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } } }
+        });
+
+        // --- Radar ---
+        new Chart(document.getElementById('chartRadar'), {
+            type: 'radar',
+            data: {
+                labels: ['P@5', 'P@10', 'R@5', 'R@10', 'F1@5', 'F1@10', 'NDCG@10'],
+                datasets: [
+                    {
+                        label: 'KNN',
+                        data: [knn.precision_at_5, knn.precision_at_10, knn.recall_at_5, knn.recall_at_10, knn.f1_at_5, knn.f1_at_10, knn.ndcg_at_10 || 0],
+                        backgroundColor: KNN_LIGHT,
+                        borderColor: 'rgb(78, 115, 223)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgb(78, 115, 223)',
+                        pointRadius: 3
+                    },
+                    {
+                        label: 'NCF',
+                        data: [ncf.precision_at_5, ncf.precision_at_10, ncf.recall_at_5, ncf.recall_at_10, ncf.f1_at_5, ncf.f1_at_10, ncf.ndcg_at_10 || 0],
+                        backgroundColor: NCF_LIGHT,
+                        borderColor: 'rgb(28, 200, 138)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgb(28, 200, 138)',
+                        pointRadius: 3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 10 } } },
+                scales: {
+                    r: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { callback: v => v + '%', stepSize: 20, font: { size: 9 } }
+                    }
+                }
+            }
+        });
+
+        // --- MAE / RMSE ---
+        new Chart(document.getElementById('chartError'), {
+            type: 'bar',
+            data: {
+                labels: ['MAE', 'RMSE'],
+                datasets: [
+                    { label: 'KNN', data: [knn.mae, knn.rmse], backgroundColor: 'rgba(231, 74, 59, 0.85)', borderRadius: 4, borderSkipped: false },
+                    { label: 'NCF', data: [ncf.mae, ncf.rmse], backgroundColor: 'rgba(246, 194, 62, 0.85)', borderRadius: 4, borderSkipped: false }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } },
+                plugins: { ...chartOpts.plugins, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(4)}` } } }
+            }
+        });
+
+        // --- Overall Line Chart ---
+        const knnAvgK5 = ((knn.precision_at_5 + knn.recall_at_5 + knn.f1_at_5) / 3).toFixed(2);
+        const knnAvgK10 = ((knn.precision_at_10 + knn.recall_at_10 + knn.f1_at_10) / 3).toFixed(2);
+        const ncfAvgK5 = ((ncf.precision_at_5 + ncf.recall_at_5 + ncf.f1_at_5) / 3).toFixed(2);
+        const ncfAvgK10 = ((ncf.precision_at_10 + ncf.recall_at_10 + ncf.f1_at_10) / 3).toFixed(2);
+
+        new Chart(document.getElementById('chartOverall'), {
+            type: 'line',
+            data: {
+                labels: ['@5', '@10'],
+                datasets: [
+                    {
+                        label: 'KNN Overall',
+                        data: [knnAvgK5, knnAvgK10],
+                        borderColor: 'rgb(78, 115, 223)',
+                        backgroundColor: KNN_LIGHT,
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgb(78, 115, 223)',
+                        pointRadius: 4
+                    },
+                    {
+                        label: 'NCF Overall',
+                        data: [ncfAvgK5, ncfAvgK10],
+                        borderColor: 'rgb(28, 200, 138)',
+                        backgroundColor: NCF_LIGHT,
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgb(28, 200, 138)',
+                        pointRadius: 4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+            }
+        });
+    })
+    .catch(err => {
+        document.getElementById('chartLoading').innerHTML = `
+            <i class="fas fa-exclamation-triangle text-danger mb-2"></i>
+            <p class="text-danger mb-0">Gagal memuat data chart: ${err.message}</p>`;
+    });
+</script>
+{% endblock %}

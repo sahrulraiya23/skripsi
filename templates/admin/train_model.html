@@ -1,0 +1,88 @@
+{% extends "base_admin.html" %}
+{% block title %}Training Model NCF{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-brain text-primary"></i> Training Model NCF</h1>
+    <span class="text-muted small">Training Neural Collaborative Filtering untuk rekomendasi produk</span>
+</div>
+
+<div class="mb-3">
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">
+        <i class="fas fa-arrow-left"></i> Kembali ke Dashboard
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-info-circle"></i> Informasi & Konfigurasi</h6>
+            </div>
+            <div class="card-body">
+                <p class="text-gray-700">
+                    Model NCF (Neural Collaborative Filtering) menggunakan arsitektur gabungan <strong>GMF (Generalized Matrix Factorization) + MLP (Multi-Layer Perceptron)</strong> untuk mempelajari representasi relasi user-produk dari data rating sejarah.
+                </p>
+                <div class="alert alert-info border-left-info py-2 small">
+                    <i class="fas fa-info-circle mr-1"></i> Minimal diperlukan 5 rating transaksi untuk melakukan pelatihan model secara efektif.
+                </div>
+
+                <form method="POST" id="trainForm" class="mt-4">
+                    <button type="submit" class="btn btn-success btn-block py-2 font-weight-bold" id="trainBtn" onclick="this.disabled=true; this.innerHTML='<i class=\'fas fa-spinner fa-spin mr-1\'></i> Sedang Training Model...'; this.form.submit();">
+                        <i class="fas fa-play-circle mr-1"></i> Mulai Pelatihan Model
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% if result %}
+    <div class="col-lg-6">
+        <div class="card shadow mb-4 {% if result.success %}border-left-success{% else %}border-left-danger{% endif %}">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold {% if result.success %}text-success{% else %}text-danger{% endif %}">
+                    {% if result.success %}
+                    <i class="fas fa-check-circle"></i> Pelatihan Berhasil!
+                    {% else %}
+                    <i class="fas fa-exclamation-circle"></i> Pelatihan Gagal
+                    {% endif %}
+                </h6>
+            </div>
+            <div class="card-body">
+                <p class="font-weight-bold text-gray-800">{{ result.message }}</p>
+
+                {% if result.success %}
+                <hr>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped" width="100%" cellspacing="0">
+                        <tbody>
+                            <tr>
+                                <th style="width: 50%;">Jumlah Pengguna (Users)</th>
+                                <td>{{ result.n_users }}</td>
+                            </tr>
+                            <tr>
+                                <th>Jumlah Produk</th>
+                                <td>{{ result.n_products }}</td>
+                            </tr>
+                            <tr>
+                                <th>Jumlah Rating (Interaksi)</th>
+                                <td>{{ result.n_ratings }}</td>
+                            </tr>
+                            <tr>
+                                <th>Jumlah Epochs</th>
+                                <td>{{ result.epochs }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{{ url_for('admin.evaluasi') }}" class="btn btn-primary btn-sm btn-block mt-3">
+                    <i class="fas fa-chart-line mr-1"></i> Lihat Evaluasi Model
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

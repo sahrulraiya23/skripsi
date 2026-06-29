@@ -1,0 +1,105 @@
+{% extends "base_admin.html" %}
+{% block title %}Kelola Produk{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-box text-primary"></i> Kelola Produk</h1>
+    <span class="badge badge-success py-2 px-3">{{ produk_list|length }} Produk Terdaftar</span>
+</div>
+
+<div class="mb-3">
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">
+        <i class="fas fa-arrow-left"></i> Kembali ke Dashboard
+    </a>
+</div>
+
+<!-- Table Card -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Daftar Semua Produk UMKM</h6>
+    </div>
+    <div class="card-body">
+        {% if produk_list %}
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th style="width: 70px;">Gambar</th>
+                        <th>Nama Produk</th>
+                        <th>Seller</th>
+                        <th>Kategori</th>
+                        <th>Harga & Stok</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for produk in produk_list %}
+                    <tr>
+                        <td class="text-center">
+                            <img src="{{ url_for('static', filename='uploads/' + produk.gambar) }}" alt="{{ produk.nama }}" class="img-thumbnail" style="width: 50px; height: 50px; object-fit: cover;">
+                        </td>
+                        <td class="font-weight-bold">{{ produk.nama }}</td>
+                        <td>{{ produk.seller_nama }}</td>
+                        <td>
+                            <span class="badge badge-info">{{ produk.kategori_nama or 'Umum' }}</span>
+                        </td>
+                        <td>
+                            Rp {{ "{:,.0f}".format(produk.harga).replace(',', '.') }}<br>
+                            <small class="text-muted font-weight-bold">Stok: {{ produk.stok }}</small>
+                        </td>
+                        <td>
+                            {% if produk.tersedia %}
+                            <span class="badge badge-success px-2 py-1">Tersedia</span>
+                            {% else %}
+                            <span class="badge badge-danger px-2 py-1">Draft / Kosong</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex">
+                                <a href="{{ url_for('admin.edit_produk', produk_id=produk.id) }}" class="btn btn-primary btn-sm mr-2">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </a>
+                                <form method="POST" action="{{ url_for('admin.hapus_produk', produk_id=produk.id) }}" class="swal-delete-form d-inline" data-name="{{ produk.nama }}">
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="swalDelete(this)">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="fas fa-box-open fa-3x mb-3"></i>
+            <p class="mb-0">Belum ada produk terdaftar</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function swalDelete(btn) {
+    const form = btn.closest('form');
+    const name = form.dataset.name;
+    Swal.fire({
+        title: 'Hapus ' + name + '?',
+        text: 'Produk ini akan dihapus secara permanen.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#EF4444',
+        cancelButtonColor: '#64748B',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+    }).then((result) => {
+        if (result.isConfirmed) form.submit();
+    });
+}
+</script>
+{% endblock %}
